@@ -16,7 +16,13 @@
     "dev:auth": "tsx services/auth-service/src/main.ts",
     "auth:migrate": "prisma migrate deploy --schema services/auth-service/prisma/schema.prisma",
     "auth:generate": "prisma generate --schema services/auth-service/prisma/schema.prisma",
-    "auth:seed": "tsx scripts/seed-auth.ts"
+    "auth:seed": "tsx scripts/seed-auth.ts",
+    "dev:billing": "tsx services/billing-service/src/main.ts",
+    "billing:worker": "tsx services/billing-service/src/worker.ts",
+    "billing:cron": "tsx services/billing-service/src/cron.ts",
+    "billing:migrate": "prisma migrate deploy --schema services/billing-service/prisma/schema.prisma",
+    "billing:generate": "prisma generate --schema services/billing-service/prisma/schema.prisma",
+    "billing:seed": "tsx scripts/seed-billing.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1181.0",

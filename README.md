@@ -99,3 +99,22 @@ O core-service valida o access token via JWKS do auth-service (`AUTH_JWKS_URL`, 
 - `POST /beneficiaries/import` e `GET /imports/:id` exigem Bearer token de perfil `ADMIN` ou `RH`.
 - O tenant vem da claim `tid` do token. `GET /imports/:id` filtra por esse tenant, então uma empresa não lê importações de outra.
 - `npm run simulate` faz login como `rh@<tenant>.com` antes de enviar o CSV.
+
+## Billing-service
+
+Adesões a planos, geração de faturas, fechamento mensal e webhook de pagamento. Usa o `db_billing` e valida o access token via JWKS do auth-service.
+
+```bash
+npm run billing:migrate && npm run billing:generate && npm run billing:seed
+BILLING_PORT=4030 npm run dev:billing    # HTTP
+npm run billing:worker                   # consumidor de billing-events (DLQ: billing-events-dlq)
+npm run billing:cron -- --once           # fecha a competência atual (idempotente)
+```
+
+| Endpoint | Descrição |
+|---|---|
+| `POST /subscriptions` | `{ beneficiaryId, planId }` → cria a adesão e publica `subscription.created`; a fatura é gerada pelo worker (RH/ADMIN) |
+| `GET /invoices` | Faturas do tenant do token (RH/ADMIN) |
+| `POST /webhooks/payments` | Pagamento do provedor; valida `X-Signature` (HMAC-SHA256 do corpo) e ignora `eventId` repetido |
+
+Regras: uma fatura por adesão e competência (`UNIQUE`), o cálculo usa o valor integral do plano e não há pró-rata neste recorte.

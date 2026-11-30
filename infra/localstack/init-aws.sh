@@ -1,14 +1,21 @@
 #!/bin/bash
-# Provisiona bucket S3 e fila SQS com DLQ (maxReceiveCount: 3).
+# Provisiona buckets e filas SQS com DLQ (maxReceiveCount: 3) para core-service e billing-service.
 set -euo pipefail
 
 awslocal s3 mb s3://beneficiaries-imports >/dev/null
 
-awslocal sqs create-queue --queue-name beneficiaries-import-dlq >/dev/null
-DLQ_URL=$(awslocal sqs get-queue-url --queue-name beneficiaries-import-dlq --query QueueUrl --output text)
-DLQ_ARN=$(awslocal sqs get-queue-attributes --queue-url "$DLQ_URL" --attribute-names QueueArn --query Attributes.QueueArn --output text)
+# create_queue_with_dlq <fila> <dlq>
+create_queue_with_dlq() {
+  local queue="$1" dlq="$2"
+  awslocal sqs create-queue --queue-name "$dlq" >/dev/null
+  local dlq_url dlq_arn attrs
+  dlq_url=$(awslocal sqs get-queue-url --queue-name "$dlq" --query QueueUrl --output text)
+  dlq_arn=$(awslocal sqs get-queue-attributes --queue-url "$dlq_url" --attribute-names QueueArn --query Attributes.QueueArn --output text)
+  attrs=$(printf '{"VisibilityTimeout":"5","RedrivePolicy":"{\\"deadLetterTargetArn\\":\\"%s\\",\\"maxReceiveCount\\":\\"3\\"}"}' "$dlq_arn")
+  awslocal sqs create-queue --queue-name "$queue" --attributes "$attrs" >/dev/null
+}
 
-ATTRS=$(printf '{"VisibilityTimeout":"5","RedrivePolicy":"{\\"deadLetterTargetArn\\":\\"%s\\",\\"maxReceiveCount\\":\\"3\\"}"}' "$DLQ_ARN")
-awslocal sqs create-queue --queue-name beneficiaries-import --attributes "$ATTRS" >/dev/null
+create_queue_with_dlq beneficiaries-import beneficiaries-import-dlq
+create_queue_with_dlq billing-events billing-events-dlq
 
-echo "Bucket e filas do core-service provisionados."
+echo "Bucket e filas de core-service e billing-service provisionados."

@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+  // Saída própria: o auth-service também tem cliente Prisma e não pode sobrescrever este.
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("BILLING_DATABASE_URL")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  OPEN
+  PAID
+}
+
+model Plan {
+  id           String         @id @default(uuid())
+  tenantId     String
+  name         String
+  amountCents  Int
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id            String             @id @default(uuid())
+  tenantId      String
+  beneficiaryId String
+  planId        String
+  plan          Plan               @relation(fields: [planId], references: [id])
+  status        SubscriptionStatus @default(ACTIVE)
+  startedAt     DateTime           @default(now())
+  invoices      Invoice[]
+}
+
+model Invoice {
+  id             String        @id @default(uuid())
+  tenantId       String
+  subscriptionId String
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id])
+  period         String
+  amountCents    Int
+  status         InvoiceStatus @default(OPEN)
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+
+  // Idempotência: uma fatura por adesão e competência, mesmo com reentrega do evento.
+  @@unique([subscriptionId, period])
+}
+
+// Eventos de pagamento já processados; o eventId do provedor impede dupla aplicação.
+model WebhookEvent {
+  eventId    String   @id
+  receivedAt DateTime @default(now())
+}
