@@ -18,6 +18,7 @@ x-backend: &backend
   build:
     context: .
     dockerfile: Dockerfile
+    target: runtime
   image: saas-benefits-backend:local
   profiles: [app]
   restart: unless-stopped
@@ -81,6 +82,11 @@ services:
   # Migrações e seeds: rodam uma vez antes dos serviços.
   migrate:
     <<: *backend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: tools
+    image: saas-benefits-tools:local
     restart: "no"
     command: >
       sh -c "npx tsx scripts/migrate.ts &&
@@ -94,7 +100,7 @@ services:
 
   auth:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/auth-service/src/main.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/auth.mjs
     environment:
       <<: *backend-env
       AUTH_PORT: "4020"
@@ -108,7 +114,7 @@ services:
 
   core-http:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/http.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/core-http.mjs
     environment:
       <<: *backend-env
       PORT: "4010"
@@ -122,7 +128,7 @@ services:
 
   core-worker:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/worker.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/core-worker.mjs
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -131,7 +137,7 @@ services:
 
   billing-http:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/billing-service/src/main.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/billing-http.mjs
     environment:
       <<: *backend-env
       BILLING_PORT: "4030"
@@ -145,7 +151,7 @@ services:
 
   billing-worker:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/billing-service/src/worker.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/billing-worker.mjs
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -154,14 +160,14 @@ services:
 
   billing-cron:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/billing-service/src/cron.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/billing-cron.mjs
     depends_on:
       migrate:
         condition: service_completed_successfully
 
   gateway:
     <<: *backend
-    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/gateway-ws/src/main.ts
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/gateway.mjs
     environment:
       <<: *backend-env
       GATEWAY_PORT: "4040"

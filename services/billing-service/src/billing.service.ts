@@ -1,5 +1,5 @@
 import { prisma as defaultPrisma } from './db';
-import type { PrismaClient } from '../generated/client';
+import type { PrismaClient } from '../generated/client/index.js';
 
 type Db = PrismaClient;
 

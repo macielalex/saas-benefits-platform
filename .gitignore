@@ -4,3 +4,5 @@ dist/
 services/auth-service/.keys/
 services/billing-service/generated/
 dist-portal/
+generated/
+dist/

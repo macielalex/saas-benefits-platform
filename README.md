@@ -200,6 +200,10 @@ Para ver: http://localhost:16686, serviço `core-service`, `billing-service`, `a
 
 A instrumentação precisa do hook ESM antes dos módulos. Os scripts já o incluem (`node --import tsx --import @opentelemetry/instrumentation/hook.mjs ...`). Ao executar um serviço à mão, use o mesmo formato. Ruído de DNS, TCP e leitura de arquivos é desativado em cada `tracing.ts`.
 
+## Build de produção
+
+`scripts/build.mjs` compila os sete processos com esbuild. Dependências npm ficam externas; o código do repositório é empacotado. O cliente Prisma do billing é copiado para `generated/` e importado de fora do bundle, porque o engine do Prisma precisa dos arquivos ao lado do cliente.
+
 ## Rodar tudo em contêineres
 
 ```bash
@@ -212,4 +216,11 @@ Com o perfil `app`, o portal fica em http://localhost:5173 (use `empresa-a.local
 - Uma imagem de backend serve todos os serviços. Cada contêiner escolhe o processo pelo comando (HTTP, worker ou cron).
 - `migrate` roda as migrações e os seeds uma vez, antes dos serviços.
 - Os contêineres rodam com `NODE_ENV=development`, por isso usam os valores de desenvolvimento dos segredos. Para um ambiente real, `NODE_ENV=production` com os segredos de [Segurança](#segurança).
-- A imagem executa TypeScript com `tsx`. Para produção de verdade, o próximo passo seria compilar cada serviço.
+- A imagem de runtime executa o JavaScript compilado (`dist/`), sem `tsx`, com só as dependências de produção. A imagem `tools` (com `tsx` e Prisma CLI) fica restrita às migrações e seeds.
+
+Compilar à mão:
+
+```bash
+npm run build   # gera dist/*.mjs e o cliente Prisma do billing em generated/
+node --import @opentelemetry/instrumentation/hook.mjs dist/core-http.mjs
+```
