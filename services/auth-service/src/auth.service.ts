@@ -5,6 +5,7 @@ import { config } from './config';
 import { kid, privateKeyPromise, publicKeyPromise } from './keys';
 import { hashPassword, verifyPassword } from './password';
 import { PrismaService } from './prisma.service';
+import { assertLoginAllowed, clearFailedLogins, registerFailedLogin } from './throttle';
 
 export type AccessClaims = {
   sub: string;
@@ -19,14 +20,17 @@ const sha256 = (value: string) => createHash('sha256').update(value).digest('hex
 export class AuthService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async login(tenantId: string, email: string, password: string) {
+  async login(tenantId: string, email: string, password: string, ip: string) {
+    await assertLoginAllowed(ip, tenantId, email);
     const user = await this.prisma.user.findUnique({
       where: { tenantId_email: { tenantId, email } },
     });
-    // Mensagem genérica: não revela se o e-mail existe no tenant.
+    // Mensagem genérica e contagem igual para e-mail inexistente: não revela quem existe.
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      await registerFailedLogin(tenantId, email);
       throw new UnauthorizedException('credenciais inválidas');
     }
+    await clearFailedLogins(tenantId, email);
     return this.issueSession(user);
   }
 

@@ -19,7 +19,8 @@ import { Roles, RolesGuard } from './roles';
 const cookieOptions = {
   httpOnly: true,
   sameSite: 'strict' as const,
-  secure: process.env.NODE_ENV === 'production',
+  // Sempre Secure: o Chrome e o Firefox aceitam cookie seguro em http://localhost.
+  secure: true,
   path: '/auth',
   maxAge: config.refreshTtlMs,
 };
@@ -32,12 +33,13 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Body() body: { tenantId?: string; email?: string; password?: string },
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     if (!body?.tenantId || !body.email || !body.password) {
       throw new UnauthorizedException('informe tenantId, email e password');
     }
-    const session = await this.auth.login(body.tenantId, body.email.toLowerCase(), body.password);
+    const session = await this.auth.login(body.tenantId, body.email.toLowerCase(), body.password, req.ip ?? 'desconhecido');
     res.cookie(config.refreshCookie, session.refreshToken, cookieOptions);
     return { accessToken: session.accessToken, expiresIn: session.expiresIn };
   }

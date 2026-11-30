@@ -92,6 +92,8 @@ describe('plataforma: fluxos integrados', { concurrency: false }, () => {
       assert.equal(res.status, 200);
       const cookie = res.headers.getSetCookie().find((c) => c.startsWith('refresh_token=')) ?? '';
       assert.match(cookie, /HttpOnly/);
+      assert.match(cookie, /Secure/);
+      assert.match(cookie, /SameSite=Strict/);
       assert.ok((await res.json()).accessToken);
     });
 
@@ -102,6 +104,19 @@ describe('plataforma: fluxos integrados', { concurrency: false }, () => {
         body: JSON.stringify({ tenantId: 'empresa-a', email: 'rh@empresa-a.com', password: 'errada' }),
       });
       assert.equal(res.status, 401);
+    });
+
+    it('excesso de falhas bloqueia o par tenant+e-mail (429), mesmo para e-mail inexistente', async () => {
+      // E-mail exclusivo desta execução: não afeta os usuários usados nos demais cenários.
+      const email = `alvo${runBase}@empresa-a.com`;
+      const attempt = () =>
+        fetch(`${URLS.auth}/auth/login`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ tenantId: 'empresa-a', email, password: 'errada' }),
+        });
+      for (let i = 0; i < 5; i++) assert.equal((await attempt()).status, 401);
+      assert.equal((await attempt()).status, 429);
     });
 
     it('RBAC: colaborador não lista usuários; RH lista', async () => {

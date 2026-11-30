@@ -5,6 +5,7 @@ import { config } from './config';
 import { BillingController } from './billing.controller';
 import { BillingService } from './billing.service';
 import { JwtRolesGuard } from './auth';
+import helmet from 'helmet';
 
 @Module({
   controllers: [BillingController],
@@ -15,6 +16,7 @@ class AppModule {}
 async function bootstrap() {
   // rawBody é necessário para validar a assinatura HMAC do webhook.
   const app = await NestFactory.create(AppModule, { rawBody: true });
+  app.use(helmet());
   app.enableCors({
     origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) =>
       cb(null, !origin || config.portalOrigin.test(origin)),

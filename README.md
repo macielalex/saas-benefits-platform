@@ -166,3 +166,21 @@ O teste de integração sobe auth, core (HTTP e worker), billing (HTTP e worker)
 - Os cenários cobrem: login e rotação de refresh token com detecção de reuso, RBAC, isolamento entre tenants, importação válida, falha com DLQ e reprocessamento, tempo real por tenant, billing com webhook assinado, idempotência do cron.
 
 No CI, o job `integration` sobe a infra com `docker compose`, roda a suíte e derruba a infra no fim.
+
+## Segurança
+
+Em produção (`NODE_ENV=production`) os serviços **não sobem** sem estas variáveis; os valores de desenvolvimento só existem fora de produção:
+
+| Variável | Serviço | Observação |
+|---|---|---|
+| `DATABASE_URL`, `AUTH_DATABASE_URL`, `BILLING_DATABASE_URL` | core, auth, billing | Credenciais dos bancos |
+| `AUTH_PRIVATE_KEY_PEM` | auth | Chave RSA de assinatura, vinda de um cofre; nunca gerada em disco em produção |
+| `PAYMENT_WEBHOOK_SECRET` | billing | Segredo HMAC do provedor de pagamento |
+| `PORTAL_ORIGIN_PATTERN` | auth, core, billing | Origens do portal aceitas por CORS |
+
+Outras proteções:
+
+- Cookie de refresh sempre `HttpOnly`, `Secure` e `SameSite=Strict`.
+- Login bloqueado por 15 minutos após 5 falhas para o par tenant+e-mail (inclusive e-mail inexistente, para não revelar cadastros). Limite de 50 logins por minuto por IP. Os contadores ficam no Redis.
+- `helmet` nos três serviços HTTP.
+- Seeds (`auth:seed`, `billing:seed`) recusam rodar com `NODE_ENV=production`.

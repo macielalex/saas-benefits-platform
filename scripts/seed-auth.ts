@@ -1,4 +1,9 @@
 // Cria usuários de demonstração no db_auth. Senha fixa só para ambiente local.
+// Seeds são só para desenvolvimento: recusam rodar em produção.
+if (process.env.NODE_ENV === 'production') {
+  console.error('seed não roda com NODE_ENV=production');
+  process.exit(1);
+}
 import { PrismaClient, Role } from '@prisma/client';
 import { hashPassword } from '../services/auth-service/src/password';
 

@@ -1,5 +1,6 @@
 import './tracing';
 import express from 'express';
+import helmet from 'helmet';
 import { randomUUID } from 'node:crypto';
 import { context, propagation, trace, SpanStatusCode } from '@opentelemetry/api';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
@@ -11,6 +12,7 @@ import { requireAuth, type AuthUser } from './auth';
 
 const tracer = trace.getTracer('core-service');
 const app = express();
+app.use(helmet());
 
 // CORS para o portal (<tenant>.localhost:5173), com Authorization no cabeçalho.
 const portalOrigin = config.portalOrigin;

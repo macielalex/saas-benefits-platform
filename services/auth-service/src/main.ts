@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { config } from './config';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -22,6 +23,7 @@ async function bootstrap() {
       cb(null, !origin || config.portalOrigin.test(origin)),
     credentials: true,
   });
+  app.use(helmet());
   app.use(cookieParser());
   await app.listen(config.port);
   console.log(`auth-service em http://localhost:${config.port}`);

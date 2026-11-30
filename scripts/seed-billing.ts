@@ -1,4 +1,9 @@
 // Planos de demonstração no db_billing (idempotente).
+// Seeds são só para desenvolvimento: recusam rodar em produção.
+if (process.env.NODE_ENV === 'production') {
+  console.error('seed não roda com NODE_ENV=production');
+  process.exit(1);
+}
 import { prisma } from '../services/billing-service/src/db';
 
 const plans = [
