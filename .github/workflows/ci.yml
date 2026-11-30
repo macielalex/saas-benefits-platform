@@ -1,0 +1,25 @@
+name: Quality & Architecture Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Architecture boundaries & design tokens
+        run: node tools/architecture-gate.mjs
+
+      - name: Typecheck
+        run: npm run typecheck
