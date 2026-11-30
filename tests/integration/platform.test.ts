@@ -245,7 +245,10 @@ describe('plataforma: fluxos integrados', { concurrency: false }, () => {
         const r = await getJson(`${URLS.billing}/invoices`, rhA);
         return r.body?.find((i: { subscriptionId: string }) => i.subscriptionId === subscriptionId);
       }, 'fatura gerada');
-      assert.equal(inv.amountCents, 45000);
+      // Adesão feita hoje: pró-rata do mês, contando o dia de início.
+      const now = new Date();
+      const days = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+      assert.equal(inv.amountCents, Math.round((45000 * (days - now.getUTCDate() + 1)) / days));
       assert.equal(inv.status, 'OPEN');
       invoiceId = inv.id;
     });
@@ -264,7 +267,9 @@ describe('plataforma: fluxos integrados', { concurrency: false }, () => {
       const body = JSON.stringify({ eventId: `evt-${runBase}-ok`, invoiceId, status: 'PAID' });
       const sig = createHmac('sha256', WEBHOOK_SECRET).update(body).digest('hex');
       const send = () => fetch(`${URLS.billing}/webhooks/payments`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-signature': sig }, body });
-      const first = await (await send()).json();
+      const firstRes = await send();
+      assert.equal(firstRes.status, 200);
+      const first = await firstRes.json();
       assert.equal(first.duplicate, false);
       const second = await (await send()).json();
       assert.equal(second.duplicate, true);
@@ -277,6 +282,34 @@ describe('plataforma: fluxos integrados', { concurrency: false }, () => {
       execSync(`${ROOT}/node_modules/.bin/tsx services/billing-service/src/cron.ts --once`, { cwd: ROOT, env, stdio: 'ignore' });
       execSync(`${ROOT}/node_modules/.bin/tsx services/billing-service/src/cron.ts --once`, { cwd: ROOT, env, stdio: 'ignore' });
       const invoices = (await getJson(`${URLS.billing}/invoices`, rhA)).body.filter((i: { subscriptionId: string }) => i.subscriptionId === subscriptionId);
+      assert.equal(invoices.length, 1);
+    });
+
+    it('cancelamento encerra a cobrança; repetir é idempotente; outra empresa recebe 404', async () => {
+      const created = await fetch(`${URLS.billing}/subscriptions`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${rhA}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ beneficiaryId: String(runBase + 1), planId }),
+      });
+      const subId = (await created.json()).id;
+      await waitFor(async () => (await getJson(`${URLS.billing}/invoices`, rhA)).body?.some((i: { subscriptionId: string }) => i.subscriptionId === subId), 'fatura da adesão a cancelar');
+
+      const cancel = () => fetch(`${URLS.billing}/subscriptions/${subId}/cancel`, { method: 'POST', headers: { authorization: `Bearer ${rhA}` } });
+      const first = await cancel();
+      assert.equal(first.status, 200);
+      const firstBody = await first.json();
+      assert.equal(firstBody.status, 'CANCELLED');
+      const again = await cancel();
+      assert.equal(again.status, 200);
+      assert.equal((await again.json()).cancelledAt, firstBody.cancelledAt);
+
+      const other = await fetch(`${URLS.billing}/subscriptions/${subId}/cancel`, { method: 'POST', headers: { authorization: `Bearer ${rhB}` } });
+      assert.equal(other.status, 404);
+
+      // Cancelada não entra no fechamento: a contagem de faturas da adesão continua 1.
+      const env = { ...process.env, BILLING_DATABASE_URL: DB.billing };
+      execSync(`${ROOT}/node_modules/.bin/tsx services/billing-service/src/cron.ts --once`, { cwd: ROOT, env, stdio: 'ignore' });
+      const invoices = (await getJson(`${URLS.billing}/invoices`, rhA)).body.filter((i: { subscriptionId: string }) => i.subscriptionId === subId);
       assert.equal(invoices.length, 1);
     });
 

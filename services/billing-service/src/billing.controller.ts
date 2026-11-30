@@ -3,8 +3,10 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Inject,
   NotFoundException,
+  Param,
   Post,
   Req,
   UnauthorizedException,
@@ -41,6 +43,16 @@ export class BillingController {
     }
   }
 
+  @Post('subscriptions/:id/cancel')
+  @HttpCode(200)
+  @UseGuards(JwtRolesGuard)
+  @Roles('ADMIN', 'RH')
+  async cancel(@Req() req: Request & { user?: AuthUser }, @Param('id') id: string) {
+    const sub = await this.billing.cancelSubscription(req.user!.tid, id);
+    if (!sub) throw new NotFoundException('adesão não encontrada');
+    return sub;
+  }
+
   @Get('invoices')
   @UseGuards(JwtRolesGuard)
   @Roles('ADMIN', 'RH')
@@ -54,6 +66,7 @@ export class BillingController {
 
   // Webhook do provedor: autenticado por HMAC do corpo bruto, não por JWT.
   @Post('webhooks/payments')
+  @HttpCode(200)
   async paymentWebhook(
     @Req() req: Request & { rawBody?: Buffer },
     @Body() body: { eventId?: string; invoiceId?: string; status?: string },

@@ -119,7 +119,14 @@ npm run billing:cron -- --once           # fecha a competência atual (idempoten
 | `GET /invoices` | Faturas do tenant do token (RH/ADMIN) |
 | `POST /webhooks/payments` | Pagamento do provedor; valida `X-Signature` (HMAC-SHA256 do corpo) e ignora `eventId` repetido |
 
-Regras: uma fatura por adesão e competência (`UNIQUE`), o cálculo usa o valor integral do plano e não há pró-rata neste recorte.
+Regras de cobrança:
+
+- Uma fatura por adesão e competência (`UNIQUE`); reprocessar não duplica.
+- **Pró-rata no mês de início:** a cobrança é proporcional aos dias restantes do mês, contando o dia de início (ex.: adesão em 16/11 de um plano de R$ 450,00 cobra R$ 225,00). Arredonda para o centavo.
+- **Meses seguintes:** valor integral do plano.
+- **Antes do início:** nenhuma cobrança.
+- **Cancelamento** (`POST /subscriptions/:id/cancel`, RH/ADMIN): encerra a cobrança a partir da próxima competência. A fatura já emitida para a competência atual permanece, sem estorno. Repetir o cancelamento é idempotente; adesão de outra empresa retorna 404.
+- O webhook de pagamento responde 200 em todos os casos válidos, inclusive para eventos duplicados.
 
 ## Gateway-ws (tempo real)
 

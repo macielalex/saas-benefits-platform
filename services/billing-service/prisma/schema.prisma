@@ -36,6 +36,7 @@ model Subscription {
   plan          Plan               @relation(fields: [planId], references: [id])
   status        SubscriptionStatus @default(ACTIVE)
   startedAt     DateTime           @default(now())
+  cancelledAt   DateTime?
   invoices      Invoice[]
 }
 

@@ -3,17 +3,30 @@ import type { PrismaClient } from '../generated/client';
 
 type Db = PrismaClient;
 
-/** Período de competência no formato AAAA-MM. */
+/** Período de competência no formato AAAA-MM (comparável como texto). */
 export function currentPeriod(date = new Date()): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+function daysInMonth(date: Date): number {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
 /**
- * Regra de cálculo: valor integral do plano na competência.
- * Pró-rata por data de início fica fora deste recorte.
+ * Valor da fatura de uma competência para uma adesão:
+ * - competência anterior ao início: sem cobrança (null);
+ * - mês de início: pró-rata pelos dias restantes, contando o dia de início;
+ * - meses seguintes: valor integral do plano.
+ * O valor é arredondado para o centavo.
  */
-export function invoiceAmount(plan: { amountCents: number }): number {
-  return plan.amountCents;
+export function amountForPeriod(sub: { amountCents: number; startedAt: Date }, period: string): number | null {
+  const startPeriod = currentPeriod(sub.startedAt);
+  if (period < startPeriod) return null;
+  if (period > startPeriod) return sub.amountCents;
+
+  const total = daysInMonth(sub.startedAt);
+  const remaining = total - sub.startedAt.getUTCDate() + 1;
+  return Math.round((sub.amountCents * remaining) / total);
 }
 
 export class BillingService {
@@ -28,6 +41,24 @@ export class BillingService {
     });
   }
 
+  /**
+   * Cancela a adesão a partir da próxima competência. A fatura já emitida para a competência
+   * atual permanece como está (sem estorno). Idempotente.
+   */
+  async cancelSubscription(tenantId: string, subscriptionId: string) {
+    const sub = await this.db.subscription.findFirst({
+      where: { id: subscriptionId, tenantId },
+      include: { plan: true },
+    });
+    if (!sub) return null;
+    if (sub.status === 'CANCELLED') return sub;
+    return this.db.subscription.update({
+      where: { id: sub.id },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+      include: { plan: true },
+    });
+  }
+
   /** Gera a fatura da competência. Idempotente: chamar de novo não duplica. */
   async issueInvoice(subscriptionId: string, period: string) {
     const sub = await this.db.subscription.findUnique({
@@ -37,15 +68,13 @@ export class BillingService {
     if (!sub) throw new NotFoundError('adesão não encontrada');
     if (sub.status !== 'ACTIVE') return null;
 
+    const amountCents = amountForPeriod({ amountCents: sub.plan.amountCents, startedAt: sub.startedAt }, period);
+    if (amountCents === null) return null;
+
     return this.db.invoice.upsert({
       where: { subscriptionId_period: { subscriptionId, period } },
       update: {},
-      create: {
-        tenantId: sub.tenantId,
-        subscriptionId,
-        period,
-        amountCents: invoiceAmount(sub.plan),
-      },
+      create: { tenantId: sub.tenantId, subscriptionId, period, amountCents },
     });
   }
 
