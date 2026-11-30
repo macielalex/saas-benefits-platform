@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["tracing"]
   // Saída própria: o auth-service também tem cliente Prisma e não pode sobrescrever este.
   output   = "../generated/client"
 }

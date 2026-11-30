@@ -6,6 +6,7 @@ import { GetQueueUrlCommand, PurgeQueueCommand, SQSClient } from '@aws-sdk/clien
 
 export const ROOT = resolve(import.meta.dirname, '../..');
 const TSX = resolve(ROOT, 'node_modules/.bin/tsx');
+const HOOK = resolve(ROOT, 'node_modules/@opentelemetry/instrumentation/hook.mjs');
 
 export const URLS = {
   auth: 'http://localhost:4120',
@@ -39,7 +40,8 @@ export function prepareDatabases(): void {
 }
 
 export function start(name: string, script: string, env: Record<string, string> = {}): void {
-  const proc = spawn(TSX, [resolve(ROOT, script)], {
+  // Mesmo modo dos scripts de desenvolvimento: hook de instrumentação antes do tsx.
+  const proc = spawn(process.execPath, ['--import', 'tsx', '--import', HOOK, resolve(ROOT, script)], {
     cwd: ROOT,
     env: { ...process.env, ...shared, ...env },
     stdio: ['ignore', 'pipe', 'pipe'],

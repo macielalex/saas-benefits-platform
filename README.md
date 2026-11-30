@@ -184,3 +184,11 @@ Outras proteções:
 - Login bloqueado por 15 minutos após 5 falhas para o par tenant+e-mail (inclusive e-mail inexistente, para não revelar cadastros). Limite de 50 logins por minuto por IP. Os contadores ficam no Redis.
 - `helmet` nos três serviços HTTP.
 - Seeds (`auth:seed`, `billing:seed`) recusam rodar com `NODE_ENV=production`.
+
+## Observabilidade
+
+Todos os serviços exportam traces via OTLP para o Jaeger (`OTEL_EXPORTER_OTLP_ENDPOINT`, padrão `http://localhost:4318`). A instrumentação é automática: HTTP, Express e Nest, Postgres via Prisma, AWS SDK (S3 e SQS), Redis e as chamadas HTTP entre serviços. O contexto do trace atravessa o HTTP e a fila SQS, então uma importação aparece inteira: `import.request` (core, HTTP) → `S3.PutObject` / `SQS` → `import.process` (worker).
+
+Para ver: http://localhost:16686, serviço `core-service`, `billing-service`, `auth-service` ou `gateway-ws`.
+
+A instrumentação precisa do hook ESM antes dos módulos. Os scripts já o incluem (`node --import tsx --import @opentelemetry/instrumentation/hook.mjs ...`). Ao executar um serviço à mão, use o mesmo formato. Ruído de DNS, TCP e leitura de arquivos é desativado em cada `tracing.ts`.

@@ -1,3 +1,4 @@
+import './tracing';
 // Processo de cron: fecha a competência atual gerando faturas para as adesões ativas.
 // Idempotente: pode rodar várias vezes na mesma competência sem duplicar faturas.
 import { config } from './config';

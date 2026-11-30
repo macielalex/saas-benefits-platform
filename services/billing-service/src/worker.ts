@@ -1,3 +1,4 @@
+import './tracing';
 import { DeleteMessageCommand, ReceiveMessageCommand, type Message } from '@aws-sdk/client-sqs';
 import { config } from './config';
 import { BillingService } from './billing.service';
