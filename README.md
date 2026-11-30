@@ -224,3 +224,17 @@ Compilar à mão:
 npm run build   # gera dist/*.mjs e o cliente Prisma do billing em generated/
 node --import @opentelemetry/instrumentation/hook.mjs dist/core-http.mjs
 ```
+
+## Capturas
+
+Dados fictícios. Tela de login com o tema da Empresa A e a tela de faturas.
+
+![Login do portal](docs/capturas/login.png)
+
+![Faturas](docs/capturas/faturas.png)
+
+## Dados e segurança no repositório
+
+- Todos os dados são fictícios. As senhas `123456` (usuários de demonstração) e `adminpassword` (Postgres local) existem só em desenvolvimento e são recusadas pela configuração em `NODE_ENV=production`.
+- Não há chaves privadas, `.env` nem credenciais no histórico do git. Chaves geradas em desenvolvimento ficam em `services/auth-service/.keys/`, ignorado pelo git.
+- Os commits trazem o e-mail do autor nos metadados, como em qualquer repositório git público.
