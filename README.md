@@ -63,3 +63,12 @@ scripts/                            migrate, simulate, status, dlq-reprocess
 ## Decisões relacionadas
 
 Veja os ADRs no blueprint: [SQS + DLQ em vez de Kafka](../saas-beneficios-blueprint/docs/adr/001-sqs-dlq-over-kafka.md) e [database per service](../saas-beneficios-blueprint/docs/adr/002-database-per-service.md).
+
+## Observações (demonstração)
+
+Pontos conhecidos que não foram tratados neste recorte e precisariam ser corrigidos antes de qualquer uso real:
+
+- `GET /imports/:id` não filtra por tenant: quem souber um UUID lê a importação de outra empresa.
+- O `tenant_id` vem do header `x-tenant-id`, controlado pelo cliente. Em produção, deve vir do JWT validado.
+- A mensagem de erro do worker inclui a linha do CSV, que vai para o span. Em produção, isso exporia dados pessoais nos traces. O ideal é registrar só o número da linha e o motivo.
+- O Jaeger `all-in-one` guarda os traces em memória; eles somem ao reiniciar o contêiner.
