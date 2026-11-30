@@ -48,3 +48,14 @@ export async function activeAlertsFor(tenantId: string) {
   );
   return rows;
 }
+
+/** Últimas importações com falha do tenant, com o motivo técnico de cada uma. */
+export async function failedImportsFor(tenantId: string) {
+  const { rows } = await pool.query(
+    `SELECT id, attempts, last_error, created_at, updated_at FROM imports
+      WHERE tenant_id = $1 AND status = 'FAILED'
+      ORDER BY updated_at DESC LIMIT 10`,
+    [tenantId],
+  );
+  return rows;
+}

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react';
 import { neutral } from '../../design/tokens';
+import { friendlyError } from '../../lib/import-messages';
 import { api } from '../../lib/api';
 import { CORE_URL } from '../../lib/config';
 
@@ -14,6 +15,8 @@ type Summary = {
   rejectionRate: number;
   avgSeconds: number;
 };
+
+type Failure = { id: string; attempts: number; last_error: string | null; updated_at: string };
 
 type Alert = { id: string; rule: string; severity: 'alta' | 'media' | 'baixa'; message: string; created_at: string };
 
@@ -56,6 +59,12 @@ export function MonitoringPage() {
   const alerts = useQuery({
     queryKey: ['monitor-alerts'],
     queryFn: () => api<Alert[]>(CORE_URL, '/monitor/alerts'),
+    refetchInterval: 30_000,
+  });
+
+  const failures = useQuery({
+    queryKey: ['monitor-failures'],
+    queryFn: () => api<Failure[]>(CORE_URL, '/monitor/failures'),
     refetchInterval: 30_000,
   });
 
@@ -136,6 +145,42 @@ export function MonitoringPage() {
                   {new Date(a.created_at).toLocaleString('pt-BR')}
                 </Text>
               </Flex>
+            ))}
+          </Stack>
+        )}
+      </Box>
+
+      <Box as="section" aria-labelledby="falhas">
+        <Heading as="h2" id="falhas" fontSize="xl" mb={1}>
+          Falhas recentes
+        </Heading>
+        <Text fontSize="sm" color="ink.700" mb={5}>
+          Importações que não foram processadas após 3 tentativas. O detalhe técnico aparece abaixo de cada explicação.
+        </Text>
+        {failures.data && failures.data.length === 0 && (
+          <Box py={8} borderTopWidth="1px" borderColor="ink.500">
+            <Text fontWeight={600}>Nenhuma falha recente.</Text>
+          </Box>
+        )}
+        {failures.data && failures.data.length > 0 && (
+          <Stack spacing={0} borderTopWidth="1px" borderColor="ink.500">
+            {failures.data.map((f) => (
+              <Box key={f.id} py={4} borderBottomWidth="1px" borderColor="rule.500">
+                <Flex gap={4} align="baseline" wrap="wrap">
+                  <Text fontWeight={600} color="err">
+                    Falhou
+                  </Text>
+                  <Text fontSize="sm" color="ink.700">
+                    {new Date(f.updated_at).toLocaleString('pt-BR')} · {f.attempts} tentativa(s) · importação {f.id.slice(0, 8)}
+                  </Text>
+                </Flex>
+                <Text mt={1}>{friendlyError(f.last_error) ?? 'Erro ao processar o arquivo.'}</Text>
+                {f.last_error && (
+                  <Text mt={1} fontFamily="mono" fontSize="xs" color="ink.700">
+                    Detalhe técnico: {f.last_error}
+                  </Text>
+                )}
+              </Box>
             ))}
           </Stack>
         )}

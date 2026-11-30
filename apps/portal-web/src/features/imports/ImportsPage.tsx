@@ -26,7 +26,7 @@ import { neutral } from '../../design/tokens';
 import { api, ApiError } from '../../lib/api';
 import { CORE_URL } from '../../lib/config';
 import { queryClient } from '../../lib/query';
-import { CSV_TEMPLATE, countDataRows, friendlyError } from './messages';
+import { CSV_TEMPLATE, countDataRows, friendlyError } from '../../lib/import-messages';
 
 type ImportRow = {
   id: string;

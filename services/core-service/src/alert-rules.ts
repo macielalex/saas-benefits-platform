@@ -26,7 +26,7 @@ export function evaluateTenant(f: TenantFacts): Finding[] {
     out.push({
       tenantId: f.tenantId,
       ...RULES.FAILED_IMPORTS,
-      message: `${f.failedLast15min} importações falharam nos últimos 15 minutos.`,
+      message: `${f.failedLast15min} importações falharam nos últimos 15 minutos. Veja as falhas recentes abaixo.`,
     });
   }
   if (f.stuckPastTwoMinutes > 0) {
@@ -51,5 +51,5 @@ export function evaluateTenant(f: TenantFacts): Finding[] {
 
 export function evaluateDlq(depth: number): Finding[] {
   if (depth <= 0) return [];
-  return [{ tenantId: null, ...RULES.DLQ_BACKLOG, message: `${depth} mensagem(ns) na fila de mortas (DLQ) aguardando correção.` }];
+  return [{ tenantId: null, ...RULES.DLQ_BACKLOG, message: `${depth} mensagem(ns) na fila de mortas (DLQ), sem processamento. Veja as falhas recentes abaixo.` }];
 }
