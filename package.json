@@ -12,22 +12,36 @@
     "simulate": "tsx scripts/simulate.ts",
     "status": "tsx scripts/status.ts",
     "dlq:reprocess": "tsx scripts/dlq-reprocess.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:auth": "tsx services/auth-service/src/main.ts",
+    "auth:migrate": "prisma migrate deploy --schema services/auth-service/prisma/schema.prisma",
+    "auth:generate": "prisma generate --schema services/auth-service/prisma/schema.prisma",
+    "auth:seed": "tsx scripts/seed-auth.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1181.0",
     "@aws-sdk/client-sqs": "^3.1181.0",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
     "@opentelemetry/sdk-node": "^0.301.2",
+    "@prisma/client": "^6.19.3",
+    "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "jose": "^6.2.19",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "concurrently": "^10.0.7",
+    "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

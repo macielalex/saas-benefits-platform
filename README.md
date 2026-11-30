@@ -72,3 +72,24 @@ Pontos conhecidos que não foram tratados neste recorte e precisariam ser corrig
 - O `tenant_id` vem do header `x-tenant-id`, controlado pelo cliente. Em produção, deve vir do JWT validado.
 - A mensagem de erro do worker inclui a linha do CSV, que vai para o span. Em produção, isso exporia dados pessoais nos traces. O ideal é registrar só o número da linha e o motivo.
 - O Jaeger `all-in-one` guarda os traces em memória; eles somem ao reiniciar o contêiner.
+
+## Auth-service
+
+Autenticação com JWT RS256, refresh token rotativo em cookie HttpOnly e RBAC (`ADMIN`, `RH`, `BENEFICIARIO`).
+
+```bash
+npm run auth:migrate                 # aplica migrações em db_auth
+npm run auth:seed                    # usuários de demonstração (senha 123456, só local)
+AUTH_PORT=4020 npm run dev:auth      # gera as chaves em services/auth-service/.keys na primeira execução
+```
+
+| Endpoint | Descrição |
+|---|---|
+| `POST /auth/login` | `{ tenantId, email, password }` → `accessToken` e cookie `refresh_token` |
+| `POST /auth/refresh` | Rotaciona o refresh token; reuso de token revogado encerra as sessões do usuário |
+| `POST /auth/logout` | Revoga o refresh token e limpa o cookie |
+| `GET /auth/me` | Claims do access token (Bearer) |
+| `GET /auth/users` | Lista usuários do tenant; restrito a `ADMIN` e `RH` |
+| `GET /.well-known/jwks.json` | Chave pública para validação distribuída (core-service e billing-service) |
+
+Decisões: [ADR-002](../saas-beneficios-blueprint/docs/adr/002-database-per-service.md) (banco próprio do serviço).

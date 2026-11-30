@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("AUTH_DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RH
+  BENEFICIARIO
+}
+
+model User {
+  id            String         @id @default(uuid())
+  tenantId      String
+  email         String
+  passwordHash  String
+  role          Role
+  createdAt     DateTime       @default(now())
+  refreshTokens RefreshToken[]
+
+  @@unique([tenantId, email])
+}
+
+// Guarda só o hash do refresh token; o valor bruto vai apenas no cookie.
+model RefreshToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+}

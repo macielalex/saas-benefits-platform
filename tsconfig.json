@@ -7,7 +7,13 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "experimentalDecorators": true
   },
-  "include": ["services/**/*.ts", "scripts/**/*.ts"]
+  "include": [
+    "services/**/*.ts",
+    "scripts/**/*.ts"
+  ]
 }
