@@ -11,4 +11,5 @@ export const config = {
   // Segredo compartilhado com o provedor de pagamento para validar a assinatura do webhook.
   webhookSecret: process.env.PAYMENT_WEBHOOK_SECRET ?? 'dev-webhook-secret',
   cronIntervalMs: Number(process.env.BILLING_CRON_INTERVAL_MS ?? 60 * 60 * 1000),
+  portalOrigin: new RegExp(process.env.PORTAL_ORIGIN_PATTERN ?? '^http://([a-z0-9-]+\\.)?localhost:5173$'),
 };

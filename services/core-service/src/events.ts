@@ -7,7 +7,7 @@ const publisher = new Redis(config.redisUrl);
 export type ImportEvent = {
   type: 'IMPORT_UPDATED';
   importId: string;
-  status: 'PROCESSING' | 'DONE';
+  status: 'PROCESSING' | 'DONE' | 'FAILED';
   attempts: number;
   rejected?: number;
   error?: string;

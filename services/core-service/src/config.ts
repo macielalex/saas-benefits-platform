@@ -12,4 +12,8 @@ export const config = {
   authAudience: process.env.AUTH_AUDIENCE ?? 'saas-benefits-api',
   // Pub/Sub de eventos de progresso, lido pelo gateway-ws.
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
+  // Tentativas antes da DLQ; deve coincidir com o maxReceiveCount da fila.
+  maxReceiveCount: 3,
+  // Origens do portal aceitas por CORS (padrão: <tenant>.localhost:5173).
+  portalOrigin: new RegExp(process.env.PORTAL_ORIGIN_PATTERN ?? '^http://([a-z0-9-]+\\.)?localhost:5173$'),
 };

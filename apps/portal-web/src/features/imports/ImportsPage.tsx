@@ -23,13 +23,20 @@ import { queryClient } from '../../lib/query';
 
 type ImportRow = {
   id: string;
-  status: 'PROCESSING' | 'DONE';
+  status: 'PROCESSING' | 'DONE' | 'FAILED';
   attempts: number;
   rejected: number;
   last_error: string | null;
   beneficiaries: number;
   created_at: string;
 };
+
+const statusLabel: Record<ImportRow['status'], string> = {
+  PROCESSING: 'Processando',
+  DONE: 'Concluída',
+  FAILED: 'Falhou',
+};
+const statusColor: Record<ImportRow['status'], string> = { PROCESSING: 'orange', DONE: 'green', FAILED: 'red' };
 
 const sample = ['matricula,nome,cargo', '1001,Ana Souza,Analista', '1002,Bruno Lima,Coordenador'].join('\n');
 
@@ -95,9 +102,7 @@ export function ImportsPage() {
                 <Tr key={row.id}>
                   <Td whiteSpace="nowrap">{new Date(row.created_at).toLocaleString('pt-BR')}</Td>
                   <Td>
-                    <Badge colorScheme={row.status === 'DONE' ? 'green' : 'orange'}>
-                      {row.status === 'DONE' ? 'Concluída' : 'Processando'}
-                    </Badge>
+                    <Badge colorScheme={statusColor[row.status]}>{statusLabel[row.status]}</Badge>
                   </Td>
                   <Td isNumeric>{row.attempts}</Td>
                   <Td isNumeric>{row.beneficiaries}</Td>

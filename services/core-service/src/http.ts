@@ -13,7 +13,7 @@ const tracer = trace.getTracer('core-service');
 const app = express();
 
 // CORS para o portal (<tenant>.localhost:5173), com Authorization no cabeçalho.
-const portalOrigin = /^http:\/\/([a-z0-9-]+\.)?localhost:5173$/;
+const portalOrigin = config.portalOrigin;
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin && portalOrigin.test(origin)) {
@@ -42,7 +42,7 @@ app.get('/imports', requireAuth(['ADMIN', 'RH']), async (_req, res) => {
   const { tid: tenantId } = res.locals.user as AuthUser;
   const { rows } = await pool.query(
     `SELECT i.id, i.status, i.attempts, i.rejected, i.last_error, i.created_at, i.updated_at,
-            (SELECT count(*)::int FROM beneficiaries b WHERE b.import_id = i.id) AS beneficiaries
+            i.imported AS beneficiaries
        FROM imports i
       WHERE i.tenant_id = $1
       ORDER BY i.created_at DESC
@@ -105,7 +105,7 @@ app.get('/imports/:id', requireAuth(['ADMIN', 'RH']), async (req, res) => {
   const { tid: tenantId } = res.locals.user as AuthUser;
   const { rows } = await pool.query(
     `SELECT i.*,
-            (SELECT count(*)::int FROM beneficiaries b WHERE b.import_id = i.id) AS beneficiaries
+            i.imported AS beneficiaries
        FROM imports i
       WHERE i.id = $1 AND i.tenant_id = $2`,
     [req.params.id, tenantId],

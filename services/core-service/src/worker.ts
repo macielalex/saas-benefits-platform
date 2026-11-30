@@ -26,21 +26,22 @@ async function processImport(msg: ImportMessage): Promise<void> {
   try {
     await client.query('BEGIN');
     for (const r of valid) {
-      // Idempotente: reprocessar o mesmo arquivo não duplica beneficiários.
+      // Idempotente: reprocessar não duplica. import_id mantém a importação de origem do beneficiário,
+      // e a contagem da importação fica em imports.imported, então reimportar não reatribui nada.
       await client.query(
         `INSERT INTO beneficiaries (tenant_id, matricula, nome, cargo, import_id)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (tenant_id, matricula)
-         DO UPDATE SET nome = EXCLUDED.nome, cargo = EXCLUDED.cargo, import_id = EXCLUDED.import_id`,
+         DO UPDATE SET nome = EXCLUDED.nome, cargo = EXCLUDED.cargo`,
         [msg.tenantId, r.matricula, r.nome, r.cargo, msg.importId],
       );
     }
     await client.query(
       `UPDATE imports
-          SET status = 'DONE', rejected = $2, last_error = NULL,
+          SET status = 'DONE', rejected = $2, imported = $3, last_error = NULL,
               attempts = attempts + 1, updated_at = now()
         WHERE id = $1`,
-      [msg.importId, rejected],
+      [msg.importId, rejected, valid.length],
     );
     await client.query('COMMIT');
     const { rows } = await pool.query('SELECT attempts FROM imports WHERE id = $1', [msg.importId]);
@@ -73,6 +74,7 @@ async function poll(): Promise<void> {
           MaxNumberOfMessages: 5,
           WaitTimeSeconds: 10,
           VisibilityTimeout: 5,
+          MessageSystemAttributeNames: ['ApproximateReceiveCount'],
         }),
       ));
     } catch (err) {
@@ -83,11 +85,12 @@ async function poll(): Promise<void> {
 
     for (const m of messages) {
       const msg = JSON.parse(m.Body!) as ImportMessage;
+      const receiveCount = Number(m.Attributes?.ApproximateReceiveCount ?? 1);
       const parentCtx = propagation.extract(context.active(), msg.trace);
 
       await tracer.startActiveSpan(
         'import.process',
-        { attributes: { 'tenant.id': msg.tenantId, 'import.id': msg.importId } },
+        { attributes: { 'tenant.id': msg.tenantId, 'import.id': msg.importId, 'sqs.receive_count': receiveCount } },
         parentCtx,
         async (span) => {
           try {
@@ -95,24 +98,27 @@ async function poll(): Promise<void> {
             await sqs.send(new DeleteMessageCommand({ QueueUrl: url, ReceiptHandle: m.ReceiptHandle! }));
             console.log(`importação ${msg.importId} concluída`);
           } catch (err) {
-            // Sem DeleteMessage: a mensagem reaparece após o VisibilityTimeout e,
-            // ao atingir maxReceiveCount (3), o SQS a move para a DLQ.
+            // Sem DeleteMessage: a mensagem reaparece após o VisibilityTimeout e, ao atingir
+            // maxReceiveCount, o SQS a move para a DLQ. Na última tentativa marcamos FAILED.
+            const message = (err as Error).message;
             span.recordException(err as Error);
-            span.setStatus({ code: SpanStatusCode.ERROR, message: (err as Error).message });
+            span.setStatus({ code: SpanStatusCode.ERROR, message });
+            const isLastAttempt = receiveCount >= config.maxReceiveCount;
+            const status = isLastAttempt ? 'FAILED' : 'PROCESSING';
             const { rows } = await pool.query(
-              `UPDATE imports SET attempts = attempts + 1, last_error = $2, updated_at = now()
+              `UPDATE imports SET attempts = attempts + 1, last_error = $2, status = $3, updated_at = now()
                 WHERE id = $1 RETURNING attempts`,
-              [msg.importId, (err as Error).message],
+              [msg.importId, message, status],
             );
             await publishImportEvent(msg.tenantId, {
               type: 'IMPORT_UPDATED',
               importId: msg.importId,
-              status: 'PROCESSING',
+              status,
               attempts: rows[0]?.attempts ?? 0,
-              error: (err as Error).message,
+              error: message,
               at: new Date().toISOString(),
             });
-            console.error(`falha na importação ${msg.importId}: ${(err as Error).message}`);
+            console.error(`falha na importação ${msg.importId} (tentativa ${receiveCount}): ${message}`);
           } finally {
             span.end();
           }

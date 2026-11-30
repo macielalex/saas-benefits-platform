@@ -17,7 +17,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableCors({
     origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) =>
-      cb(null, !origin || /^http:\/\/([a-z0-9-]+\.)?localhost:5173$/.test(origin)),
+      cb(null, !origin || config.portalOrigin.test(origin)),
     credentials: true,
     exposedHeaders: ['X-Trace-Id'],
   });

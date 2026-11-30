@@ -18,8 +18,15 @@ jobs:
 
       - run: npm ci
 
+      # Clientes Prisma são gerados fora do git; os testes unitários importam os services.
+      - name: Gerar clientes Prisma
+        run: npm run auth:generate && npm run billing:generate
+
       - name: Architecture boundaries & design tokens
         run: node tools/architecture-gate.mjs
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Testes unitários
+        run: npm test

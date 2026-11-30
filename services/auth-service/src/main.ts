@@ -19,7 +19,7 @@ async function bootstrap() {
   // Portal em <tenant>.localhost:5173 chama a API com cookie de refresh (credentials).
   app.enableCors({
     origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) =>
-      cb(null, !origin || /^http:\/\/([a-z0-9-]+\.)?localhost:5173$/.test(origin)),
+      cb(null, !origin || config.portalOrigin.test(origin)),
     credentials: true,
   });
   app.use(cookieParser());

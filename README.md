@@ -64,12 +64,14 @@ scripts/                            migrate, simulate, status, dlq-reprocess
 
 Veja os ADRs no blueprint: [SQS + DLQ em vez de Kafka](../saas-beneficios-blueprint/docs/adr/001-sqs-dlq-over-kafka.md) e [database per service](../saas-beneficios-blueprint/docs/adr/002-database-per-service.md).
 
-## Observações (demonstração)
+## Correções registradas
 
-Pontos conhecidos que não foram tratados neste recorte e precisariam ser corrigidos antes de qualquer uso real:
-
-- A mensagem de erro do worker inclui a linha do CSV, que vai para o span. Em produção, isso exporia dados pessoais nos traces. O ideal é registrar só o número da linha e o motivo.
-- O Jaeger `all-in-one` guarda os traces em memória; eles somem ao reiniciar o contêiner.
+- **Contagem por importação:** `imports.imported` guarda quantos beneficiários válidos a importação gravou. Reimportar o mesmo arquivo não muda a contagem de importações anteriores.
+- **Falha definitiva:** na 3ª tentativa com erro a importação vira `FAILED`. Ao reprocessar a DLQ, volta para `PROCESSING`.
+- **Dados pessoais fora de logs e traces:** erros citam só a posição do registro. Nenhum conteúdo de linha entra em spans.
+- **Traces persistentes:** o Jaeger grava em disco (volume `jaegertraces`) e sobrevive a reinícios do contêiner. Ele roda como root só para escrever nesse volume, o que é aceitável só em ambiente local.
+- **Origens e URLs configuráveis:** `PORTAL_ORIGIN_PATTERN` define as origens aceitas por CORS (padrão `<tenant>.localhost:5173`); `VITE_*` define as URLs do portal.
+- **Testes automatizados:** `npm test` roda 8 testes unitários (regras de CSV, hash de senha e cálculo de competência). O CI executa o gate, o typecheck e os testes.
 
 ## Auth-service
 
