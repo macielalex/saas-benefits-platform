@@ -30,3 +30,41 @@ jobs:
 
       - name: Testes unitários
         run: npm test
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Gerar clientes Prisma
+        run: npm run auth:generate && npm run billing:generate
+
+      - name: Subir infraestrutura (Postgres, Redis, LocalStack, Jaeger)
+        run: docker compose up -d --wait
+
+      - name: Aguardar LocalStack provisionar filas e bucket
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4566/_localstack/health >/dev/null && break
+            sleep 2
+          done
+          docker exec portfolio-localstack awslocal sqs list-queues
+
+      - name: Testes de integração
+        run: npm run test:integration
+
+      - name: Logs da infraestrutura em caso de falha
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: Derrubar infraestrutura
+        if: always()
+        run: docker compose down -v

@@ -152,3 +152,17 @@ Abra http://empresa-a.localhost:5173 (ou empresa-b) e entre com `rh@<tenant>.com
 - A tela de importações recebe os eventos do gateway-ws e atualiza a tabela sem recarregar.
 - Cores só em `apps/portal-web/src/design/tokens.ts`. O architecture gate bloqueia hexadecimal em outros arquivos e imports entre features.
 - Abas: Importações (envio de CSV e histórico) e Faturas.
+
+## Testes
+
+```bash
+npm test                  # unitários (regras de CSV, hash de senha, competência): não precisam de infra
+npm run test:integration  # fluxos ponta a ponta com os serviços reais; requer docker compose up -d
+```
+
+O teste de integração sobe auth, core (HTTP e worker), billing (HTTP e worker) e gateway em portas 41x0, roda migrações e seeds, e esvazia as filas de importação e de billing antes de começar. Por isso:
+
+- Pare os serviços de desenvolvimento antes de rodar (workers ativos disputariam as mesmas filas).
+- Os cenários cobrem: login e rotação de refresh token com detecção de reuso, RBAC, isolamento entre tenants, importação válida, falha com DLQ e reprocessamento, tempo real por tenant, billing com webhook assinado, idempotência do cron.
+
+No CI, o job `integration` sobe a infra com `docker compose`, roda a suíte e derruba a infra no fim.
