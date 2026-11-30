@@ -199,3 +199,17 @@ Todos os serviços exportam traces via OTLP para o Jaeger (`OTEL_EXPORTER_OTLP_E
 Para ver: http://localhost:16686, serviço `core-service`, `billing-service`, `auth-service` ou `gateway-ws`.
 
 A instrumentação precisa do hook ESM antes dos módulos. Os scripts já o incluem (`node --import tsx --import @opentelemetry/instrumentation/hook.mjs ...`). Ao executar um serviço à mão, use o mesmo formato. Ruído de DNS, TCP e leitura de arquivos é desativado em cada `tracing.ts`.
+
+## Rodar tudo em contêineres
+
+```bash
+docker compose up -d                          # só a infra (Postgres, Redis, LocalStack, Jaeger)
+docker compose --profile app up -d --build    # infra + migrações/seeds + serviços + portal
+```
+
+Com o perfil `app`, o portal fica em http://localhost:5173 (use `empresa-a.localhost:5173` ou `empresa-b.localhost:5173`), o Jaeger em http://localhost:16686, e as APIs nas portas 4010 (core), 4020 (auth), 4030 (billing) e 4040 (gateway).
+
+- Uma imagem de backend serve todos os serviços. Cada contêiner escolhe o processo pelo comando (HTTP, worker ou cron).
+- `migrate` roda as migrações e os seeds uma vez, antes dos serviços.
+- Os contêineres rodam com `NODE_ENV=development`, por isso usam os valores de desenvolvimento dos segredos. Para um ambiente real, `NODE_ENV=production` com os segredos de [Segurança](#segurança).
+- A imagem executa TypeScript com `tsx`. Para produção de verdade, o próximo passo seria compilar cada serviço.

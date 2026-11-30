@@ -1,0 +1,8 @@
+node_modules
+.git
+.github
+dist-portal
+**/.keys
+**/generated
+**/.next
+*.log

@@ -1,5 +1,28 @@
 name: saas-benefits
 
+# Infra (sem perfil): docker compose up -d
+# Aplicação completa (serviços + portal): docker compose --profile app up -d --build
+# Os serviços de aplicação usam os nomes da rede do compose (postgres, redis, localstack, jaeger, auth...).
+
+x-backend-env: &backend-env
+  NODE_ENV: development
+  DATABASE_URL: postgres://admin:adminpassword@postgres:5432/db_core
+  AUTH_DATABASE_URL: postgres://admin:adminpassword@postgres:5432/db_auth
+  BILLING_DATABASE_URL: postgres://admin:adminpassword@postgres:5432/db_billing
+  REDIS_URL: redis://redis:6379
+  AWS_ENDPOINT: http://localstack:4566
+  AUTH_JWKS_URL: http://auth:4020/.well-known/jwks.json
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: saas-benefits-backend:local
+  profiles: [app]
+  restart: unless-stopped
+  environment: *backend-env
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -12,6 +35,11 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   redis:
     image: redis:7-alpine
@@ -25,6 +53,8 @@ services:
     environment:
       SERVICES: sqs,s3
       DEFAULT_REGION: us-east-1
+      # Endereço que o LocalStack devolve nas URLs de fila: precisa ser alcançável pelos outros contêineres.
+      LOCALSTACK_HOST: localstack:4566
     ports:
       - "4566:4566"
     volumes:
@@ -47,6 +77,117 @@ services:
     ports:
       - "16686:16686"
       - "4318:4318"
+
+  # Migrações e seeds: rodam uma vez antes dos serviços.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: >
+      sh -c "npx tsx scripts/migrate.ts &&
+             npx prisma migrate deploy --schema services/auth-service/prisma/schema.prisma &&
+             npx prisma migrate deploy --schema services/billing-service/prisma/schema.prisma &&
+             npx tsx scripts/seed-auth.ts &&
+             npx tsx scripts/seed-billing.ts"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  auth:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/auth-service/src/main.ts
+    environment:
+      <<: *backend-env
+      AUTH_PORT: "4020"
+    ports:
+      - "4020:4020"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  core-http:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/http.ts
+    environment:
+      <<: *backend-env
+      PORT: "4010"
+    ports:
+      - "4010:4010"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      auth:
+        condition: service_started
+
+  core-worker:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/worker.ts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      localstack:
+        condition: service_started
+
+  billing-http:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/billing-service/src/main.ts
+    environment:
+      <<: *backend-env
+      BILLING_PORT: "4030"
+    ports:
+      - "4030:4030"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      auth:
+        condition: service_started
+
+  billing-worker:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/billing-service/src/worker.ts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      localstack:
+        condition: service_started
+
+  billing-cron:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/billing-service/src/cron.ts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  gateway:
+    <<: *backend
+    command: node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/gateway-ws/src/main.ts
+    environment:
+      <<: *backend-env
+      GATEWAY_PORT: "4040"
+    ports:
+      - "4040:4040"
+    depends_on:
+      auth:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  portal:
+    build:
+      context: .
+      dockerfile: apps/portal-web/Dockerfile
+    image: saas-benefits-portal:local
+    profiles: [app]
+    restart: unless-stopped
+    # Tenants usam <tenant>.localhost:5173; o CORS dos serviços aceita essa origem.
+    ports:
+      - "5173:80"
+    depends_on:
+      - auth
+      - core-http
+      - billing-http
+      - gateway
 
 volumes:
   pgdata:
