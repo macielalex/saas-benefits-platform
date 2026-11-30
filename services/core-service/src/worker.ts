@@ -6,6 +6,7 @@ import { config } from './config';
 import { s3, sqs, queueUrl } from './aws';
 import { pool } from './db';
 import { parseCsv } from './csv';
+import { publishImportEvent } from './events';
 
 const tracer = trace.getTracer('core-service-worker');
 
@@ -42,6 +43,15 @@ async function processImport(msg: ImportMessage): Promise<void> {
       [msg.importId, rejected],
     );
     await client.query('COMMIT');
+    const { rows } = await pool.query('SELECT attempts FROM imports WHERE id = $1', [msg.importId]);
+    await publishImportEvent(msg.tenantId, {
+      type: 'IMPORT_UPDATED',
+      importId: msg.importId,
+      status: 'DONE',
+      attempts: rows[0]?.attempts ?? 0,
+      rejected,
+      at: new Date().toISOString(),
+    });
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -89,10 +99,19 @@ async function poll(): Promise<void> {
             // ao atingir maxReceiveCount (3), o SQS a move para a DLQ.
             span.recordException(err as Error);
             span.setStatus({ code: SpanStatusCode.ERROR, message: (err as Error).message });
-            await pool.query(
-              `UPDATE imports SET attempts = attempts + 1, last_error = $2, updated_at = now() WHERE id = $1`,
+            const { rows } = await pool.query(
+              `UPDATE imports SET attempts = attempts + 1, last_error = $2, updated_at = now()
+                WHERE id = $1 RETURNING attempts`,
               [msg.importId, (err as Error).message],
             );
+            await publishImportEvent(msg.tenantId, {
+              type: 'IMPORT_UPDATED',
+              importId: msg.importId,
+              status: 'PROCESSING',
+              attempts: rows[0]?.attempts ?? 0,
+              error: (err as Error).message,
+              at: new Date().toISOString(),
+            });
             console.error(`falha na importação ${msg.importId}: ${(err as Error).message}`);
           } finally {
             span.end();

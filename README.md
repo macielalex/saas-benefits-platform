@@ -118,3 +118,19 @@ npm run billing:cron -- --once           # fecha a competência atual (idempoten
 | `POST /webhooks/payments` | Pagamento do provedor; valida `X-Signature` (HMAC-SHA256 do corpo) e ignora `eventId` repetido |
 
 Regras: uma fatura por adesão e competência (`UNIQUE`), o cálculo usa o valor integral do plano e não há pró-rata neste recorte.
+
+## Gateway-ws (tempo real)
+
+Entrega eventos de progresso das importações aos clientes conectados, via Socket.io.
+
+```bash
+npm run dev:gateway     # porta 4040 (GATEWAY_PORT)
+npm run watch           # monitor de terminal: conecta como RH de empresa-a e imprime os eventos
+TENANT=empresa-b npm run watch
+```
+
+Fluxo: o worker do core publica `IMPORT_UPDATED` no canal Redis `tenant:<tid>:events`; o gateway assina `tenant:*:events` e emite `import:updated` apenas para a sala `tenant:<tid>`.
+
+- Conexão exige `auth.token` (access token RS256, validado via JWKS). Sem token válido, o servidor emite `error` e desconecta.
+- Cada conexão entra nas salas `tenant:<tid>` e `user:<sub>`.
+- Eventos: `status` `PROCESSING` a cada tentativa com erro, e `DONE` no sucesso.
