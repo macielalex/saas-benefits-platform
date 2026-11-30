@@ -7,6 +7,7 @@ import { SendMessageCommand } from '@aws-sdk/client-sqs';
 import { config } from './config';
 import { s3, sqs, queueUrl } from './aws';
 import { pool } from './db';
+import { requireAuth, type AuthUser } from './auth';
 
 const tracer = trace.getTracer('core-service');
 const app = express();
@@ -17,8 +18,8 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/beneficiaries/import', async (req, res) => {
-  const tenantId = req.header('x-tenant-id') ?? 'empresa-a';
+app.post('/beneficiaries/import', requireAuth(['ADMIN', 'RH']), async (req, res) => {
+  const { tid: tenantId } = res.locals.user as AuthUser;
   const body = typeof req.body === 'string' ? req.body : '';
   if (!body.trim()) {
     res.status(400).json({ error: 'corpo CSV vazio' });
@@ -65,13 +66,15 @@ app.post('/beneficiaries/import', async (req, res) => {
   });
 });
 
-app.get('/imports/:id', async (req, res) => {
+// Filtra por tenant do token: uma empresa nunca lê importação de outra.
+app.get('/imports/:id', requireAuth(['ADMIN', 'RH']), async (req, res) => {
+  const { tid: tenantId } = res.locals.user as AuthUser;
   const { rows } = await pool.query(
     `SELECT i.*,
             (SELECT count(*)::int FROM beneficiaries b WHERE b.import_id = i.id) AS beneficiaries
        FROM imports i
-      WHERE i.id = $1`,
-    [req.params.id],
+      WHERE i.id = $1 AND i.tenant_id = $2`,
+    [req.params.id, tenantId],
   );
   if (!rows[0]) {
     res.status(404).json({ error: 'importação não encontrada' });

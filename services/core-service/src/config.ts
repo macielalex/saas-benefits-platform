@@ -6,4 +6,8 @@ export const config = {
   bucket: 'beneficiaries-imports',
   queueName: 'beneficiaries-import',
   dlqName: 'beneficiaries-import-dlq',
+  // Validação distribuída: o core confia apenas nas chaves publicadas pelo auth-service.
+  authJwksUrl: process.env.AUTH_JWKS_URL ?? 'http://localhost:4020/.well-known/jwks.json',
+  authIssuer: process.env.AUTH_ISSUER ?? 'saas-benefits-auth',
+  authAudience: process.env.AUTH_AUDIENCE ?? 'saas-benefits-api',
 };

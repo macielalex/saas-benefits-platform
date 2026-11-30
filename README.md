@@ -68,8 +68,6 @@ Veja os ADRs no blueprint: [SQS + DLQ em vez de Kafka](../saas-beneficios-bluepr
 
 Pontos conhecidos que não foram tratados neste recorte e precisariam ser corrigidos antes de qualquer uso real:
 
-- `GET /imports/:id` não filtra por tenant: quem souber um UUID lê a importação de outra empresa.
-- O `tenant_id` vem do header `x-tenant-id`, controlado pelo cliente. Em produção, deve vir do JWT validado.
 - A mensagem de erro do worker inclui a linha do CSV, que vai para o span. Em produção, isso exporia dados pessoais nos traces. O ideal é registrar só o número da linha e o motivo.
 - O Jaeger `all-in-one` guarda os traces em memória; eles somem ao reiniciar o contêiner.
 
@@ -93,3 +91,11 @@ AUTH_PORT=4020 npm run dev:auth      # gera as chaves em services/auth-service/.
 | `GET /.well-known/jwks.json` | Chave pública para validação distribuída (core-service e billing-service) |
 
 Decisões: [ADR-002](../saas-beneficios-blueprint/docs/adr/002-database-per-service.md) (banco próprio do serviço).
+
+## Core-service autenticado
+
+O core-service valida o access token via JWKS do auth-service (`AUTH_JWKS_URL`, padrão `http://localhost:4020/.well-known/jwks.json`):
+
+- `POST /beneficiaries/import` e `GET /imports/:id` exigem Bearer token de perfil `ADMIN` ou `RH`.
+- O tenant vem da claim `tid` do token. `GET /imports/:id` filtra por esse tenant, então uma empresa não lê importações de outra.
+- `npm run simulate` faz login como `rh@<tenant>.com` antes de enviar o CSV.
