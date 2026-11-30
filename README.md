@@ -1,0 +1,65 @@
+# SaaS Benefits Platform — recorte executável
+
+Recorte simulável do SaaS multi-tenant de benefícios descrito no blueprint
+(`saas-beneficios-blueprint`). Hoje roda a **importação de beneficiários**
+ponta a ponta, com fila SQS, DLQ, S3, Postgres e traces no Jaeger.
+
+Ainda não estão implementados: `auth-service`, `billing-service`, `gateway-ws` e `portal-web`.
+
+## O que dá para ver e simular
+
+| Recurso | Endereço |
+|---|---|
+| Traces distribuídos (Jaeger) | http://localhost:16686 |
+| LocalStack (S3 e SQS) | http://localhost:4566 |
+| API do core-service | http://localhost:4010 (ajustável com `PORT`) |
+
+## Pré-requisitos
+
+Docker com `docker compose`, Node.js 22+ e npm.
+
+## Subir
+
+```bash
+docker compose up -d --wait          # Postgres, Redis, LocalStack, Jaeger
+npm install
+npm run migrate                      # aplica migrações em db_core
+PORT=4010 npm run dev                # HTTP (api) + worker juntos
+```
+
+`make` também funciona com os mesmos passos (ver `Makefile`).
+
+## Simular
+
+```bash
+API_URL=http://localhost:4010 npm run simulate          # 10 válidos + 2 CORROMPIDO → DLQ
+API_URL=http://localhost:4010 npm run simulate -- --ok  # fluxo feliz
+npm run status                                          # profundidade das filas e últimas importações
+npm run dlq:reprocess                                   # devolve mensagens da DLQ para a fila principal
+```
+
+Roteiro de demonstração:
+
+1. `npm run simulate`: o worker tenta três vezes e falha em cada uma (`registro corrompido`).
+2. `npm run status`: a mensagem aparece na DLQ e a importação fica em `PROCESSING` com `attempts = 3`.
+3. Abra o trace indicado pelo `simulate` no Jaeger: a árvore vai do `import.request` (HTTP) até os `import.process` (worker).
+4. `npm run dlq:reprocess`: devolve a mensagem para a fila. Ela falha de novo, porque o registro corrompido continua no arquivo.
+5. Para resolver de verdade, envie um CSV corrigido como nova importação com `--ok`.
+
+## Estrutura
+
+```
+docker-compose.yml                  infra local
+infra/                              init do Postgres e do LocalStack (bucket e filas + DLQ)
+services/core-service/src/
+  http.ts                           API: POST /beneficiaries/import, GET /imports/:id
+  worker.ts                         consumidor SQS, retry e propagação de trace
+  csv.ts                            regras de validação do CSV
+  tracing.ts                        OpenTelemetry → Jaeger (OTLP HTTP)
+services/core-service/migrations/   schema de imports e beneficiaries
+scripts/                            migrate, simulate, status, dlq-reprocess
+```
+
+## Decisões relacionadas
+
+Veja os ADRs no blueprint: [SQS + DLQ em vez de Kafka](../saas-beneficios-blueprint/docs/adr/001-sqs-dlq-over-kafka.md) e [database per service](../saas-beneficios-blueprint/docs/adr/002-database-per-service.md).
