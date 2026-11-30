@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
-import { Box, Button, Container, Flex, HStack, Link, Text } from '@chakra-ui/react';
+import { NavLink as RouterLink, useLocation } from 'react-router-dom';
+import { Box, Button, Flex, Text, VStack } from '@chakra-ui/react';
 import { AUTH_URL } from '../lib/config';
 import { setToken } from '../lib/session';
 import { currentTenant } from '../tenant';
@@ -20,35 +20,57 @@ export function Layout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Box minH="100vh" bg="gray.50">
-      <Box bg="white" borderBottomWidth="1px" px={6} py={3}>
-        <Flex align="center" justify="space-between" maxW="960px" mx="auto">
-          <HStack spacing={8}>
-            <Text fontWeight="bold" color="brand.500">
-              {tenant.name}
-            </Text>
-            <HStack spacing={5}>
-              {nav.map((item) => (
-                <Link
-                  key={item.to}
+    <Flex minH="100vh" direction={{ base: 'column', md: 'row' }}>
+      <Box
+        as="nav"
+        aria-label="Principal"
+        w={{ base: '100%', md: '232px' }}
+        flexShrink={0}
+        borderRightWidth={{ md: '1px' }}
+        borderBottomWidth={{ base: '1px', md: '0' }}
+        borderColor="rule.500"
+        bg="white"
+        px={5}
+        py={{ base: 3, md: 8 }}
+      >
+        <Text fontFamily="heading" fontSize="xl" fontWeight={600} color="brand.500" lineHeight="1.1">
+          {tenant.name}
+        </Text>
+        <Text fontSize="xs" color="ink.700" mb={{ base: 3, md: 8 }}>
+          Portal de benefícios
+        </Text>
+        <VStack as="ul" align="stretch" spacing={1} listStyleType="none" m={0} p={0}>
+          {nav.map((item) => {
+            const active = location.pathname === item.to;
+            return (
+              <Box as="li" key={item.to}>
+                <Box
                   as={RouterLink}
                   to={item.to}
-                  fontWeight={location.pathname === item.to ? 'bold' : 'normal'}
-                  color={location.pathname === item.to ? 'brand.500' : 'gray.600'}
+                  display="block"
+                  py={2}
+                  px={3}
+                  mx={-3}
+                  borderLeftWidth="3px"
+                  borderLeftColor={active ? 'brand.500' : 'transparent'}
+                  color={active ? 'ink.500' : 'ink.700'}
+                  fontWeight={active ? 600 : 500}
+                  _hover={{ color: 'ink.500', textDecoration: 'underline' }}
+                  aria-current={active ? 'page' : undefined}
                 >
                   {item.label}
-                </Link>
-              ))}
-            </HStack>
-          </HStack>
-          <Button size="sm" variant="outline" colorScheme="brand" onClick={logout}>
-            Sair
-          </Button>
-        </Flex>
+                </Box>
+              </Box>
+            );
+          })}
+        </VStack>
+        <Button mt={{ base: 3, md: 10 }} size="sm" variant="outline" onClick={logout}>
+          Sair
+        </Button>
       </Box>
-      <Container maxW="960px" py={8}>
+      <Box as="main" flex="1" px={{ base: 5, md: 12 }} py={{ base: 6, md: 10 }} maxW="1040px" w="100%">
         {children}
-      </Container>
-    </Box>
+      </Box>
+    </Flex>
   );
 }

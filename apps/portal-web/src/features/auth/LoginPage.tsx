@@ -5,6 +5,7 @@ import {
   AlertIcon,
   Box,
   Button,
+  Flex,
   FormControl,
   FormHelperText,
   FormLabel,
@@ -40,7 +41,7 @@ export function LoginPage() {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !password) {
-      setError('Preencha o e-mail e a senha para entrar.');
+      setError('Informe o e-mail e a senha para entrar.');
       return;
     }
     setLoading(true);
@@ -69,76 +70,103 @@ export function LoginPage() {
   }
 
   return (
-    <Box minH="100vh" bg="gray.50" display="flex" alignItems="center" justifyContent="center" p={4}>
-      <Box bg="white" p={8} rounded="lg" shadow="md" w="100%" maxW="400px">
-        <Text fontSize="sm" color="gray.500" mb={1}>
-          Portal de benefícios
-        </Text>
-        <Heading size="lg" color="brand.500" mb={2}>
+    <Flex minH="100vh" direction={{ base: 'column', lg: 'row' }}>
+      <Flex
+        flex="1.1"
+        bg="brand.500"
+        color="white"
+        direction="column"
+        justify="space-between"
+        px={{ base: 6, md: 14 }}
+        py={{ base: 8, md: 14 }}
+      >
+        <Text fontWeight={600} fontSize="sm">
           {tenant.name}
-        </Heading>
-        <Text color="gray.600" fontSize="sm" mb={6}>
-          Entre com o e-mail corporativo da sua empresa.
         </Text>
+        <Box maxW="30rem" mt={{ base: 8, lg: 0 }}>
+          <Heading as="h1" fontSize={{ base: '3xl', md: '5xl' }} lineHeight="1.05" fontWeight={500} mb={5}>
+            Benefícios da sua equipe, do cadastro à fatura.
+          </Heading>
+          <Text fontSize="md" opacity={0.9}>
+            Inclua colaboradores em lote, acompanhe cada importação e confira as cobranças do mês em um só lugar.
+          </Text>
+        </Box>
+        <Text fontSize="xs" opacity={0.8} mt={10}>
+          Ambiente de demonstração, com dados fictícios.
+        </Text>
+      </Flex>
 
-        <Alert status="info" rounded="md" mb={6} alignItems="flex-start" flexDirection="column" gap={2}>
-          <Box>
-            <AlertDescription fontSize="sm">
-              <strong>Ambiente de demonstração.</strong> Use o acesso de RH para testar o portal.
-            </AlertDescription>
-          </Box>
-          <Button size="xs" variant="outline" colorScheme="brand" onClick={fillDemo}>
-            Preencher com o acesso de demonstração
-          </Button>
-        </Alert>
+      <Flex flex="1" align="center" justify="center" bg="paper.500" p={{ base: 6, md: 10 }}>
+        <Box w="100%" maxW="380px">
+          <Heading as="h2" fontSize="2xl" mb={2}>
+            Entrar
+          </Heading>
+          <Text color="ink.700" fontSize="sm" mb={6}>
+            Use o e-mail corporativo da empresa.
+          </Text>
 
-        <form onSubmit={submit} noValidate>
-          <Stack spacing={4}>
-            {error && (
-              <Alert status="error" rounded="md" role="alert">
-                <AlertIcon />
-                <AlertDescription fontSize="sm">{error}</AlertDescription>
-              </Alert>
-            )}
-            <FormControl>
-              <FormLabel>E-mail</FormLabel>
-              <Input
-                type="email"
-                autoComplete="username"
-                autoFocus
-                placeholder={demoEmail}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </FormControl>
-            <FormControl>
-              <FormLabel>Senha</FormLabel>
-              <InputGroup>
+          <Alert status="info" variant="left-accent" mb={6} fontSize="sm" bg="white" color="ink.500">
+            <AlertIcon />
+            <Box flex="1">
+              <AlertDescription display="block">
+                Para testar, use o acesso de RH.
+              </AlertDescription>
+              <Button mt={2} size="xs" variant="link" onClick={fillDemo}>
+                Preencher com o acesso de demonstração
+              </Button>
+            </Box>
+          </Alert>
+
+          <form onSubmit={submit} noValidate>
+            <Stack spacing={5}>
+              {error && (
+                <Alert status="error" role="alert" variant="left-accent" fontSize="sm">
+                  <AlertIcon />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              <FormControl>
+                <FormLabel>E-mail</FormLabel>
                 <Input
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  pr="4.5rem"
+                  type="email"
+                  autoComplete="username"
+                  autoFocus
+                  placeholder={demoEmail}
+                  bg="white"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
-                <InputRightElement width="4.5rem">
-                  <Button h="1.75rem" size="sm" variant="ghost" onClick={() => setShowPassword((v) => !v)}>
-                    {showPassword ? 'Ocultar' : 'Mostrar'}
-                  </Button>
-                </InputRightElement>
-              </InputGroup>
-              <FormHelperText>Não compartilhe sua senha com outras pessoas.</FormHelperText>
-            </FormControl>
-            <Button type="submit" colorScheme="brand" isLoading={loading} loadingText="Entrando…">
-              Entrar
-            </Button>
-          </Stack>
-        </form>
+              </FormControl>
+              <FormControl>
+                <FormLabel>Senha</FormLabel>
+                <InputGroup>
+                  <Input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    bg="white"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    pr="4.5rem"
+                  />
+                  <InputRightElement width="4.5rem">
+                    <Button h="1.75rem" size="sm" variant="ghost" onClick={() => setShowPassword((v) => !v)}>
+                      {showPassword ? 'Ocultar' : 'Mostrar'}
+                    </Button>
+                  </InputRightElement>
+                </InputGroup>
+                <FormHelperText>Não compartilhe sua senha.</FormHelperText>
+              </FormControl>
+              <Button type="submit" isLoading={loading} loadingText="Entrando" size="lg">
+                Entrar
+              </Button>
+            </Stack>
+          </form>
 
-        <Text fontSize="xs" color="gray.500" mt={6} textAlign="center">
-          Problemas para entrar? Fale com o time de RH da sua empresa.
-        </Text>
-      </Box>
-    </Box>
+          <Text fontSize="xs" color="ink.700" mt={8}>
+            Problemas para entrar? Fale com o RH da sua empresa.
+          </Text>
+        </Box>
+      </Flex>
+    </Flex>
   );
 }
