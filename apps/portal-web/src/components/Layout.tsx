@@ -8,6 +8,7 @@ import { currentTenant } from '../tenant';
 const nav = [
   { to: '/importacoes', label: 'Importações' },
   { to: '/faturas', label: 'Faturas' },
+  { to: '/arquitetura', label: 'Arquitetura' },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
