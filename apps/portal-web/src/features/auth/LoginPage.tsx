@@ -17,7 +17,7 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { AUTH_URL } from '../../lib/config';
-import { setToken } from '../../lib/session';
+import { setToken, takeNotice } from '../../lib/session';
 import { currentTenant } from '../../tenant';
 
 const DEMO_PASSWORD = '123456';
@@ -29,6 +29,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice] = useState<string | null>(() => takeNotice());
   const [loading, setLoading] = useState(false);
 
   function fillDemo() {
@@ -104,6 +105,13 @@ export function LoginPage() {
           <Text color="ink.700" fontSize="sm" mb={6}>
             Use o e-mail corporativo da empresa.
           </Text>
+
+          {notice && (
+            <Alert status="warning" role="status" variant="left-accent" mb={6} fontSize="sm">
+              <AlertIcon />
+              <AlertDescription>{notice}</AlertDescription>
+            </Alert>
+          )}
 
           <Alert status="info" variant="left-accent" mb={6} fontSize="sm" bg="white" color="ink.500">
             <AlertIcon />

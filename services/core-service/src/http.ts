@@ -9,6 +9,7 @@ import { config } from './config';
 import { s3, sqs, queueUrl } from './aws';
 import { pool } from './db';
 import { requireAuth, type AuthUser } from './auth';
+import { monitorRouter } from './monitor.routes';
 
 const tracer = trace.getTracer('core-service');
 const app = express();
@@ -118,6 +119,8 @@ app.get('/imports/:id', requireAuth(['ADMIN', 'RH']), async (req, res) => {
   }
   res.json(rows[0]);
 });
+
+app.use(monitorRouter());
 
 app.listen(config.port, () => {
   console.log(`core-service http em http://localhost:${config.port}`);

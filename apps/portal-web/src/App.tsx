@@ -8,6 +8,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { ImportsPage } from './features/imports/ImportsPage';
 import { InvoicesPage } from './features/billing/InvoicesPage';
 import { ArchitecturePage } from './features/architecture/ArchitecturePage';
+import { MonitoringPage } from './features/monitoring/MonitoringPage';
 
 export default function App() {
   const token = useSyncExternalStore(subscribe, getToken);
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/importacoes" element={<ImportsPage />} />
         <Route path="/faturas" element={<InvoicesPage />} />
         <Route path="/arquitetura" element={<ArchitecturePage />} />
+        <Route path="/monitoramento" element={<MonitoringPage />} />
         <Route path="*" element={<Navigate to="/importacoes" replace />} />
       </Routes>
     </Layout>

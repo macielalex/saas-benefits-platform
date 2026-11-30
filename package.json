@@ -27,7 +27,8 @@
     "watch": "tsx scripts/watch-events.ts",
     "portal": "vite apps/portal-web --port 5173 --strictPort",
     "test": "node --import tsx --test \"services/*/test/*.test.ts\"",
-    "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/platform.test.ts"
+    "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/platform.test.ts",
+    "monitor": "node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/monitor.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1181.0",

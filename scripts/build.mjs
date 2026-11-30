@@ -12,6 +12,7 @@ const entries = {
   'billing-worker': 'services/billing-service/src/worker.ts',
   'billing-cron': 'services/billing-service/src/cron.ts',
   'gateway': 'services/gateway-ws/src/main.ts',
+  'core-monitor': 'services/core-service/src/monitor.ts',
 };
 
 rmSync('dist', { recursive: true, force: true });

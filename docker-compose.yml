@@ -135,6 +135,16 @@ services:
       localstack:
         condition: service_started
 
+  # Avalia regras de alerta a cada minuto (tabela alerts), sem expor porta.
+  core-monitor:
+    <<: *backend
+    command: node --import @opentelemetry/instrumentation/hook.mjs dist/core-monitor.mjs
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      localstack:
+        condition: service_started
+
   billing-http:
     <<: *backend
     command: node --import @opentelemetry/instrumentation/hook.mjs dist/billing-http.mjs

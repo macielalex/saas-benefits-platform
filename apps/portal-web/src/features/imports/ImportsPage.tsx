@@ -178,7 +178,9 @@ export function ImportsPage() {
             <AlertIcon />
             {send.error instanceof ApiError && send.error.status === 400
               ? 'O arquivo está vazio. Adicione os registros e tente de novo.'
-              : 'Não foi possível enviar a importação. Tente novamente.'}
+              : send.error instanceof ApiError && send.error.status === 401
+                ? 'Sua sessão expirou. Entre novamente para continuar.'
+                : 'Não foi possível enviar a importação. Verifique a conexão e tente de novo.'}
           </Alert>
         )}
       </Box>

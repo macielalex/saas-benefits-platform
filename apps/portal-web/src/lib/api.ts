@@ -1,4 +1,6 @@
-import { getToken, refreshSession } from './session';
+import { expireSession, getToken, refreshSession } from './session';
+
+const SESSION_EXPIRED = 'Sua sessão expirou. Entre novamente para continuar.';
 
 export class ApiError extends Error {
   constructor(
@@ -20,8 +22,17 @@ export async function api<T>(base: string, path: string, init: RequestInit = {},
 
   const res = await fetch(`${base}${path}`, { ...init, headers, credentials: 'include' });
 
-  if (res.status === 401 && retry) {
-    await refreshSession();
+  if (res.status === 401) {
+    if (!retry) {
+      expireSession(SESSION_EXPIRED);
+      throw new ApiError(401, SESSION_EXPIRED);
+    }
+    try {
+      await refreshSession();
+    } catch {
+      expireSession(SESSION_EXPIRED);
+      throw new ApiError(401, SESSION_EXPIRED);
+    }
     return api<T>(base, path, init, false);
   }
   if (!res.ok) {

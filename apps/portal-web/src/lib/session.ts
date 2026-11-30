@@ -43,6 +43,21 @@ export async function refreshSession(): Promise<string> {
   return accessToken;
 }
 
+let notice: string | null = null;
+
+/** Encerra a sessão local e leva o usuário ao login com uma explicação. */
+export function expireSession(message: string): void {
+  notice = message;
+  setToken(null);
+}
+
+/** Lê e limpa o aviso de sessão encerrada (exibido uma vez, na tela de login). */
+export function takeNotice(): string | null {
+  const current = notice;
+  notice = null;
+  return current;
+}
+
 export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
