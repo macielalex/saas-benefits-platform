@@ -3,3 +3,4 @@ node_modules/
 dist/
 services/auth-service/.keys/
 services/billing-service/generated/
+dist-portal/

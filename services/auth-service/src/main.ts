@@ -16,6 +16,12 @@ class AppModule {}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Portal em <tenant>.localhost:5173 chama a API com cookie de refresh (credentials).
+  app.enableCors({
+    origin: (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) =>
+      cb(null, !origin || /^http:\/\/([a-z0-9-]+\.)?localhost:5173$/.test(origin)),
+    credentials: true,
+  });
   app.use(cookieParser());
   await app.listen(config.port);
   console.log(`auth-service em http://localhost:${config.port}`);

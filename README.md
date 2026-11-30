@@ -134,3 +134,19 @@ Fluxo: o worker do core publica `IMPORT_UPDATED` no canal Redis `tenant:<tid>:ev
 - Conexão exige `auth.token` (access token RS256, validado via JWKS). Sem token válido, o servidor emite `error` e desconecta.
 - Cada conexão entra nas salas `tenant:<tid>` e `user:<sub>`.
 - Eventos: `status` `PROCESSING` a cada tentativa com erro, e `DONE` no sucesso.
+
+## Portal-web (front-end white-label)
+
+React 18 + Vite + Chakra UI. O hostname define o tenant e o tema: `empresa-a.localhost:5173` usa o acento da empresa A, `empresa-b.localhost:5173` o da empresa B.
+
+```bash
+npm run portal
+```
+
+Abra http://empresa-a.localhost:5173 (ou empresa-b) e entre com `rh@<tenant>.com` / `123456`.
+
+- O access token fica só em memória. O refresh token é um cookie HttpOnly do auth-service, usado para restaurar a sessão ao abrir a página.
+- A renovação acontece 30 segundos antes da expiração. Um 401 em qualquer chamada dispara refresh e repetição da requisição.
+- A tela de importações recebe os eventos do gateway-ws e atualiza a tabela sem recarregar.
+- Cores só em `apps/portal-web/src/design/tokens.ts`. O architecture gate bloqueia hexadecimal em outros arquivos e imports entre features.
+- Abas: Importações (envio de CSV e histórico) e Faturas.

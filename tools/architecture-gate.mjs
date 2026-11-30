@@ -41,10 +41,29 @@ for (const name of serviceNames) {
   }
 }
 
-// 2. Design tokens: nada de cor hexadecimal hardcoded no front-end.
+// 2. Features do front-end não se importam entre si (apps/<app>/src/features/<feature>/).
 const appsDir = path.join(root, 'apps');
 const styleFiles = await walk(appsDir, (f) => /\.(tsx?|jsx?|css)$/.test(f));
 for (const file of styleFiles) {
+  const rel = path.relative(appsDir, file).split(path.sep);
+  const featureIdx = rel.indexOf('features');
+  if (featureIdx === -1 || !rel[featureIdx + 1]) continue;
+  const own = rel[featureIdx + 1];
+  const src = await readFile(file, 'utf8');
+  for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    const target = path.resolve(path.dirname(file), m[1]);
+    const targetRel = path.relative(path.join(appsDir), target).split(path.sep);
+    const tIdx = targetRel.indexOf('features');
+    if (tIdx !== -1 && targetRel[tIdx + 1] && targetRel[tIdx + 1] !== own) {
+      violations.push(`${path.relative(root, file)}: feature "${own}" importa feature "${targetRel[tIdx + 1]}"`);
+    }
+  }
+}
+
+// 3. Design tokens: nada de cor hexadecimal hardcoded no front-end, exceto no arquivo de tokens.
+const TOKENS_FILE = path.join('apps', 'portal-web', 'src', 'design', 'tokens.ts');
+for (const file of styleFiles) {
+  if (path.relative(root, file) === TOKENS_FILE) continue;
   const src = await readFile(file, 'utf8');
   src.split('\n').forEach((line, i) => {
     if (/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/.test(line) && !line.trim().startsWith('//')) {

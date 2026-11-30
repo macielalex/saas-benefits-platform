@@ -12,10 +12,44 @@ import { requireAuth, type AuthUser } from './auth';
 const tracer = trace.getTracer('core-service');
 const app = express();
 
+// CORS para o portal (<tenant>.localhost:5173), com Authorization no cabeçalho.
+const portalOrigin = /^http:\/\/([a-z0-9-]+\.)?localhost:5173$/;
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && portalOrigin.test(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Expose-Headers', 'X-Trace-Id');
+    res.setHeader('Vary', 'Origin');
+  }
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
+
 app.use(express.text({ type: ['text/csv', 'text/plain'], limit: '5mb' }));
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true });
+});
+
+// Histórico recente de importações do tenant (RH/ADMIN).
+app.get('/imports', requireAuth(['ADMIN', 'RH']), async (_req, res) => {
+  const { tid: tenantId } = res.locals.user as AuthUser;
+  const { rows } = await pool.query(
+    `SELECT i.id, i.status, i.attempts, i.rejected, i.last_error, i.created_at, i.updated_at,
+            (SELECT count(*)::int FROM beneficiaries b WHERE b.import_id = i.id) AS beneficiaries
+       FROM imports i
+      WHERE i.tenant_id = $1
+      ORDER BY i.created_at DESC
+      LIMIT 20`,
+    [tenantId],
+  );
+  res.json(rows);
 });
 
 app.post('/beneficiaries/import', requireAuth(['ADMIN', 'RH']), async (req, res) => {
