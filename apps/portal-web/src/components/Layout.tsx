@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { NavLink as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Button, Flex, Text, VStack } from '@chakra-ui/react';
 import { AUTH_URL } from '../lib/config';
+import { DEMO } from '../lib/demo';
 import { setToken } from '../lib/session';
 import { currentTenant } from '../tenant';
 
@@ -69,6 +70,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <Button mt={{ base: 3, md: 10 }} size="sm" variant="outline" onClick={logout}>
           Sair
         </Button>
+        {DEMO && (
+          <Text mt={6} fontSize="xs" color="ink.700">
+            Demonstração com dados fictícios. As alterações não são gravadas.
+          </Text>
+        )}
       </Box>
       <Box as="main" flex="1" px={{ base: 5, md: 12 }} py={{ base: 6, md: 10 }} maxW="1040px" w="100%">
         {children}

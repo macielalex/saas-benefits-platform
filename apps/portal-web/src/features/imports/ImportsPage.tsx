@@ -23,6 +23,7 @@ import {
   useToast,
 } from '@chakra-ui/react';
 import { neutral } from '../../design/tokens';
+import { DEMO } from '../../lib/demo';
 import { api, ApiError } from '../../lib/api';
 import { CORE_URL } from '../../lib/config';
 import { queryClient } from '../../lib/query';
@@ -86,6 +87,8 @@ export function ImportsPage() {
   const imports = useQuery({
     queryKey: ['imports'],
     queryFn: () => api<ImportRow[]>(CORE_URL, '/imports'),
+    // Na demonstração não há gateway: a lista é consultada periodicamente.
+    refetchInterval: DEMO ? 1500 : false,
   });
 
   const send = useMutation({

@@ -25,6 +25,12 @@ flowchart LR
 
 Cada serviço tem o próprio banco. A integração passa só por API ou fila. Os traces atravessam HTTP, fila e banco e vão para o Jaeger.
 
+## Demonstração online
+
+**https://macielalex.github.io/saas-benefits-platform/**
+
+Versão estática do portal, com dados fictícios e sem backend: login com "Preencher com o acesso de demonstração", envio de CSV, monitoramento e arquitetura funcionam no navegador. Os envios não são gravados e a demonstração não tem Jaeger nem as APIs reais.
+
 ## Rodar
 
 Precisa de Docker.
