@@ -62,7 +62,7 @@ scripts/                            migrate, simulate, status, dlq-reprocess
 
 ## Decisões relacionadas
 
-Veja [docs/adr](docs/adr/README.md).
+Veja [docs/adr](adr/README.md).
 
 ## Correções registradas
 
@@ -229,9 +229,9 @@ node --import @opentelemetry/instrumentation/hook.mjs dist/core-http.mjs
 
 Dados fictícios. Tela de login com o tema da Empresa A e a tela de faturas.
 
-![Login do portal](docs/capturas/login.png)
+![Login do portal](capturas/login.png)
 
-![Faturas](docs/capturas/faturas.png)
+![Faturas](capturas/faturas.png)
 
 ## Dados e segurança no repositório
 
