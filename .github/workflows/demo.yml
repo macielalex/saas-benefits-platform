@@ -32,7 +32,7 @@ jobs:
 
       # Build estático com dados simulados e caminho do repositório.
       - name: Gerar o portal de demonstração
-        run: VITE_DEMO=true VITE_BASE=/saas-benefits-platform/ npx vite build apps/portal-web --outDir dist-demo --emptyOutDir
+        run: VITE_DEMO=true VITE_BASE=/saas-benefits-platform/ npx vite build apps/portal-web --outDir ../../dist-demo --emptyOutDir
 
       - uses: actions/upload-pages-artifact@v3
         with:
