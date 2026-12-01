@@ -4,6 +4,8 @@
 
 Plataforma B2B2C em que o RH de cada empresa inclui colaboradores em benefícios por CSV. O projeto mostra como isso funciona com microsserviços: importação assíncrona com validação, retry e fila de mortas (DLQ), cobrança com pró-rata, atualização em tempo real e monitoramento. Os dados são fictícios.
 
+![Fluxo: envio, processamento, falha e monitoramento](docs/capturas/fluxo.gif)
+
 ![Login](docs/capturas/login.png)
 ![Faturas](docs/capturas/faturas.png)
 
