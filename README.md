@@ -238,3 +238,13 @@ Dados fictícios. Tela de login com o tema da Empresa A e a tela de faturas.
 - Todos os dados são fictícios. As senhas `123456` (usuários de demonstração) e `adminpassword` (Postgres local) existem só em desenvolvimento e são recusadas pela configuração em `NODE_ENV=production`.
 - Não há chaves privadas, `.env` nem credenciais no histórico do git. Chaves geradas em desenvolvimento ficam em `services/auth-service/.keys/`, ignorado pelo git.
 - Os commits trazem o e-mail do autor nos metadados, como em qualquer repositório git público.
+
+## Testes do portal (ponta a ponta)
+
+Com a stack no ar (`docker compose --profile app up -d`), rode no navegador:
+
+```bash
+npm run test:e2e   # 6 cenários: login, envio de CSV, monitoramento, arquitetura, faturas e sessão expirada
+```
+
+Usa o Chrome instalado (`CHROME_PATH`, padrão `/usr/bin/google-chrome`).

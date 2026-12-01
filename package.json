@@ -28,7 +28,8 @@
     "portal": "vite apps/portal-web --port 5173 --strictPort",
     "test": "node --import tsx --test \"services/*/test/*.test.ts\"",
     "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/platform.test.ts",
-    "monitor": "node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/monitor.ts"
+    "monitor": "node --import tsx --import @opentelemetry/instrumentation/hook.mjs services/core-service/src/monitor.ts",
+    "test:e2e": "node --import tsx --test --test-concurrency=1 tests/e2e/portal.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1181.0",
@@ -73,6 +74,7 @@
     "concurrently": "^10.0.7",
     "esbuild": "^0.28.2",
     "prisma": "^6.19.3",
+    "puppeteer-core": "^23.11.1",
     "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

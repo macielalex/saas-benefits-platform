@@ -18,8 +18,10 @@ import { Roles, RolesGuard } from './roles';
 
 const cookieOptions = {
   httpOnly: true,
-  sameSite: 'strict' as const,
-  // Sempre Secure: o Chrome e o Firefox aceitam cookie seguro em http://localhost.
+  // Portal (empresa-a.localhost) e API (localhost) são sites diferentes para o navegador:
+  // SameSite=Strict impedia o envio do refresh token e a sessão não era restaurada ao recarregar.
+  // None + Secure é aceito em localhost e permite a chamada entre origens com credenciais.
+  sameSite: 'none' as const,
   secure: true,
   path: '/auth',
   maxAge: config.refreshTtlMs,

@@ -180,7 +180,9 @@ export function ImportsPage() {
               ? 'O arquivo está vazio. Adicione os registros e tente de novo.'
               : send.error instanceof ApiError && send.error.status === 401
                 ? 'Sua sessão expirou. Entre novamente para continuar.'
-                : 'Não foi possível enviar a importação. Verifique a conexão e tente de novo.'}
+                : send.error instanceof ApiError
+                ? `O servidor respondeu com erro ${send.error.status}. Tente de novo; se continuar, informe este código ao suporte.`
+                : 'Sem conexão com o servidor de importação. Verifique a rede e tente de novo.'}
           </Alert>
         )}
       </Box>
